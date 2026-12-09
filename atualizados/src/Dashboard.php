@@ -335,6 +335,8 @@ class Dashboard extends CommonGLPI
         $created = (string) ($row['date_creation'] ?? '');
         if ($created !== '' && !str_starts_with($created, '0000-') && strtotime($created) !== false) {
             echo '<small>' . Html::cleanInputText('Reservado em ' . date('d/m/Y', strtotime($created)) . ' às ' . date('H:i', strtotime($created))) . '</small>';
+        } else {
+            echo '<small>Data de criação não registrada</small>';
         }
     }
 

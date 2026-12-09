@@ -94,10 +94,10 @@
       meta.appendChild(own);
     }
     var created = creationLabel(event.createdAt);
-    if (created) {
+    if (created || event.type !== "block") {
       var stamp = document.createElement("span");
       stamp.className = "reservaplus-created-at";
-      stamp.textContent = "Reservado em " + created;
+      stamp.textContent = created ? "Reservado em " + created : "Data de criação não registrada";
       meta.appendChild(stamp);
     }
     parent.appendChild(meta);
@@ -203,8 +203,8 @@
       dayEvents.slice(0, 3).forEach(function (event) {
         var item = document.createElement("div");
         item.className = "reservaplus-calendar-event " + eventCssClass(event);
-        item.title = (event.title || "") + " · " + reservationPeriod(event.start, event.end);
-        item.textContent = (formatTime(event.start) ? formatTime(event.start) + " · " : "") + (event.title || "");
+        item.title = (event.title || "") + " · " + reservationPeriod(event.start, event.end) + (creationLabel(event.createdAt) ? " · Reservado em " + creationLabel(event.createdAt) : "");
+        item.textContent = reservationPeriod(event.start, event.end) + " · " + (event.title || "");
         day.appendChild(item);
       });
 
@@ -295,8 +295,8 @@
         dayEvents.forEach(function (event) {
           var item = document.createElement("div");
           item.className = "reservaplus-calendar-event " + eventCssClass(event);
-          var time = formatTime(event.start);
-          item.title = (event.title || "") + " · " + reservationPeriod(event.start, event.end);
+          var time = reservationPeriod(event.start, event.end);
+          item.title = (event.title || "") + " · " + reservationPeriod(event.start, event.end) + (creationLabel(event.createdAt) ? " · Reservado em " + creationLabel(event.createdAt) : "");
           if (time) {
             var timeSpan = document.createElement("span");
             timeSpan.className = "reservaplus-week-event-time";
