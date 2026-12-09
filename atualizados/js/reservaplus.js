@@ -203,7 +203,7 @@
       dayEvents.slice(0, 3).forEach(function (event) {
         var item = document.createElement("div");
         item.className = "reservaplus-calendar-event " + eventCssClass(event);
-        item.title = event.title || "";
+        item.title = (event.title || "") + " · " + reservationPeriod(event.start, event.end);
         item.textContent = (formatTime(event.start) ? formatTime(event.start) + " · " : "") + (event.title || "");
         day.appendChild(item);
       });
@@ -296,7 +296,7 @@
           var item = document.createElement("div");
           item.className = "reservaplus-calendar-event " + eventCssClass(event);
           var time = formatTime(event.start);
-          item.title = (time ? time + " " : "") + (event.title || "");
+          item.title = (event.title || "") + " · " + reservationPeriod(event.start, event.end);
           if (time) {
             var timeSpan = document.createElement("span");
             timeSpan.className = "reservaplus-week-event-time";
