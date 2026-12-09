@@ -1,0 +1,83 @@
+/* BEGIN XCMG THEME R1 — scoped to Reserva Plus */
+.reservaplus-shell {
+  --rp-primary: #33446f;
+  --rp-primary-dark: #293858;
+  --rp-primary-darker: #202d49;
+  --rp-accent: #927025;
+  --rp-primary-50: #f1f3f8;
+  --rp-primary-100: #e4e9f2;
+  --rp-primary-200: #cbd4e5;
+  --rp-gradient: linear-gradient(135deg, #293858, #33446f);
+  --rp-gradient-soft: linear-gradient(135deg, #e4e9f2, #f5f1e5);
+  --rp-border: #cbd4e5;
+  --rp-border-strong: #8e9bb5;
+  --rp-line: #dce2ed;
+  --rp-surface-2: #f4f6fa;
+  --rp-ring: 0 0 0 3px rgba(51,68,111,.24);
+}
+.reservaplus-shell .reservaplus-hero {
+  background: var(--rp-gradient);
+  border-bottom: 4px solid #c5a35a;
+}
+.reservaplus-shell .btn-primary {
+  box-shadow: 0 4px 12px rgba(51,68,111,.22);
+}
+.reservaplus-shell .btn-primary:hover,
+.reservaplus-shell .btn-primary:focus {
+  box-shadow: 0 6px 16px rgba(51,68,111,.30);
+}
+.reservaplus-shell .reservaplus-stat--primary {
+  --rp-stat-color: #33446f;
+  --rp-stat-bg: linear-gradient(135deg,#f1f3f8,#dce3ef);
+}
+.reservaplus-shell .reservaplus-stat--accent {
+  --rp-stat-color: #927025;
+  --rp-stat-bg: linear-gradient(135deg,#faf6eb,#eee0bc);
+}
+.reservaplus-shell .reservaplus-available-card {
+  background: #f4f6fa;
+  border-color: #cbd4e5;
+}
+.reservaplus-shell .reservaplus-available-card strong { color: #202d49; }
+.reservaplus-shell .reservaplus-available-card small { color: #475569; }
+.reservaplus-shell .reservaplus-available-badge { color: #166534; }
+.reservaplus-shell .reservaplus-badge-approved {
+  background: #e4e9f2;
+  color: #293858;
+  border-color: #cbd4e5;
+}
+.reservaplus-shell .reservaplus-calendar-event.native {
+  background: #e4e9f2;
+  color: #293858;
+  border-left-color: #33446f;
+}
+.reservaplus-shell .reservaplus-calendar-event.request.created,
+.reservaplus-shell .reservaplus-calendar-event.request:not(.cancelled) {
+  background: #f8f3e7;
+  color: #624b19;
+  border-left-color: #927025;
+}
+.reservaplus-shell .reservaplus-dayview-event.request:not(.cancelled),
+.reservaplus-shell .reservaplus-daydetail-event.request:not(.cancelled) {
+  background: #f8f3e7;
+  border-left-color: #927025;
+}
+.reservaplus-shell .reservaplus-legend-active {
+  background: #f8f3e7;
+  border-left-color: #927025;
+}
+.reservaplus-shell .reservaplus-temporal.scheduled {
+  background: #e4e9f2;
+  color: #293858;
+}
+.reservaplus-shell .reservaplus-own-label {
+  background: #f3e7c8;
+  color: #624b19;
+}
+.reservaplus-shell .reservaplus-calendar-event.is-own,
+.reservaplus-shell .reservaplus-dayview-event.is-own,
+.reservaplus-shell .reservaplus-daydetail-event.is-own {
+  border-left-color: #927025;
+  box-shadow: inset 0 0 0 1px #c5a35a;
+}
+/* END XCMG THEME R1 */
