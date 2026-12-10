@@ -71,7 +71,7 @@ final class BookingView
         global $CFG_GLPI;
         Dashboard::includeAssets(false);
         $url = rtrim((string) ($CFG_GLPI['root_doc'] ?? ''), '/') . '/plugins/reservaplus/css/workflow.css';
-        echo '<link rel="stylesheet" href="' . self::e($url) . '?v=' . self::e(defined('PLUGIN_RESERVAPLUS_VERSION') ? PLUGIN_RESERVAPLUS_VERSION : '0.7') . '">';
+        echo '<link rel="stylesheet" href="' . self::e($url) . '?v=' . self::e(defined('PLUGIN_RESERVAPLUS_VERSION') ? PLUGIN_RESERVAPLUS_VERSION : '0.7') . '-tracking1">';
     }
 
     public static function header(string $title, string $subtitle = ''): void
@@ -775,15 +775,8 @@ final class BookingView
     private static function renderDetailContent(array $booking): void
     {
         $id = (int) $booking['id'];
-        $state = (string) $booking['status'];
-        if (!in_array($state, ['cancelled', 'rejected'], true)) {
-            $phase = ['submitted'=>0,'approved'=>1,'issued'=>2,'returning'=>3,'completed'=>4][$state] ?? 0;
-            echo '<ol class="rp-progress" aria-label="' . self::e(__('Andamento da reserva', 'reservaplus')) . '">';
-            foreach (['Solicitação e assinatura', 'Aprovação', 'Uso dos recursos', 'Devolução e conferência', 'Concluída'] as $index => $label) {
-                echo '<li class="' . ($index < $phase ? 'is-done' : ($index === $phase ? 'is-current' : '')) . '"' . ($index === $phase ? ' aria-current="step"' : '') . '>' . ($index+1) . '. ' . self::e(__($label, 'reservaplus')) . '</li>';
-            }
-            echo '</ol>';
-        }
+        self::renderBookingProgress($booking);
+        self::renderApprovals($booking);
         echo '<section class="rp-panel"><div class="rp-heading"><h2>' . self::e(sprintf(__('Solicitação #%d', 'reservaplus'), $id)) . '</h2>';
         self::bookingBadge($booking, $booking['lines'] ?? null);
         echo '</div><dl class="rp-meta">';
@@ -819,7 +812,6 @@ final class BookingView
             echo '<p class="rp-muted">' . self::e(__('Nesta versão, o período de empréstimos já entregues não pode ser prorrogado. Registre a devolução e faça uma nova solicitação para outro período.', 'reservaplus')) . '</p>';
         }
         echo '</section>';
-        self::renderApprovals($booking);
         echo '<section class="rp-panel"><h2>' . self::e(__('Recursos e devolução', 'reservaplus')) . '</h2><div class="rp-table-wrap"><table class="rp-table"><thead><tr>';
         foreach ([__('Recurso', 'reservaplus'), __('Situação', 'reservaplus'), __('Retirada', 'reservaplus'), __('Recebimento', 'reservaplus'), __('Conferência', 'reservaplus')] as $label) {
             echo '<th scope="col">' . self::e($label) . '</th>';
@@ -837,6 +829,56 @@ final class BookingView
         self::renderDocuments($booking);
         self::renderActions($booking);
         self::renderHistory($booking);
+    }
+
+    /** Presentation only: never changes workflow state or permissions. */
+    public static function trackingPhase(string $state, bool $awaitsSignature): ?int
+    {
+        if ($awaitsSignature && in_array($state, ['submitted', 'approved'], true)) {
+            return 0;
+        }
+        return ['submitted' => 1, 'approved' => 2, 'ready' => 2, 'issued' => 2,
+            'returning' => 3, 'completed' => 4][$state] ?? null;
+    }
+
+    private static function renderBookingProgress(array $booking): void
+    {
+        $state = (string) $booking['status'];
+        $awaitsSignature = BookingService::awaitsInitialSignature($booking, $booking['lines'] ?? null);
+        $phase = self::trackingPhase($state, $awaitsSignature);
+        $status = $awaitsSignature ? 'awaiting_initial_signature' : $state;
+        $message = match ($status) {
+            'awaiting_initial_signature' => 'A assinatura do termo é necessária antes de avançar. Consulte os documentos e assinaturas.',
+            'submitted' => 'A solicitação foi registrada. Aguarde a decisão dos responsáveis pelos recursos.',
+            'approved', 'ready' => 'A reserva foi aprovada. Consulte os termos e as orientações para retirada ou utilização.',
+            'issued' => 'Os recursos estão em uso. Observe o prazo previsto e as orientações para devolução.',
+            'returning' => 'A devolução está em andamento. Acompanhe o recebimento, a conferência e as assinaturas aplicáveis.',
+            'completed' => 'A reserva foi finalizada. Consulte os documentos e o histórico.',
+            'rejected' => 'A solicitação não foi aprovada. Consulte as decisões e o histórico.',
+            'cancelled' => 'A solicitação foi cancelada. Consulte o histórico.',
+            default => 'Consulte os detalhes e o histórico da solicitação.',
+        };
+        echo '<section class="rp-panel rp-tracking"><div class="rp-heading"><h2>' . self::e(sprintf(__('Andamento da reserva #%d', 'reservaplus'), (int) $booking['id'])) . '</h2>';
+        self::badge($status);
+        echo '</div>';
+        if ($phase !== null) {
+            echo '<ol class="rp-progress rp-tracking-steps" aria-label="' . self::e(__('Andamento da reserva', 'reservaplus')) . '">';
+            foreach (['Solicitação e assinatura', 'Aprovação', 'Uso dos recursos', 'Devolução e conferência', 'Concluída'] as $index => $label) {
+                $done = $index < $phase || $state === 'completed';
+                $current = !$done && $index === $phase;
+                echo '<li class="' . ($done ? 'is-done' : ($current ? 'is-current' : '')) . '"' . ($current ? ' aria-current="step"' : '') . '><span class="rp-step-number">' . ($done ? '<i class="ti ti-check" aria-hidden="true"></i>' : ($index + 1)) . '</span><span><strong>' . self::e(__($label, 'reservaplus')) . '</strong><small>' . self::e(__($done ? 'Concluída' : ($current ? 'Etapa atual' : 'Pendente'), 'reservaplus')) . '</small></span></li>';
+            }
+            echo '</ol>';
+        }
+        $tone = match ($status) {
+            'submitted', 'awaiting_initial_signature', 'returning' => 'warning',
+            'completed' => 'success', 'rejected', 'cancelled' => 'stopped', default => 'info',
+        };
+        echo '<div class="rp-tracking-message rp-tracking-' . $tone . '"><strong>' . self::e($phase === null ? __('Situação da solicitação', 'reservaplus') : sprintf(__('Etapa %d de 5', 'reservaplus'), $phase + 1)) . ' · ' . self::e(self::statuses()[$status] ?? $status) . '</strong><p>' . self::e(__($message, 'reservaplus')) . '</p>';
+        if ($awaitsSignature) {
+            echo '<a href="#rp-booking-documents">' . self::e(__('Ver documentos e assinaturas', 'reservaplus')) . '</a>';
+        }
+        echo '</div></section>';
     }
 
     /** Only actual decisions count; alternative covered targets are not votes. */
@@ -883,7 +925,13 @@ final class BookingView
             if ($progress['status'] !== 'not_required') { $rows[] = [$line, $progress]; }
         }
         if ($rows === []) { return; }
-        echo '<section class="rp-panel rp-approval-panel"><h2>' . self::e(__('Aprovação dos recursos', 'reservaplus')) . '</h2><p class="rp-muted">' . self::e(__('Cada recurso listado precisa de uma decisão de uma das pessoas ou grupos indicados. A reserva é confirmada quando todos os recursos exigidos forem aprovados e houver disponibilidade.', 'reservaplus')) . '</p><div class="rp-table-wrap"><table class="rp-table"><thead><tr>';
+        $counts = array_count_values(array_map(static fn(array $row): string => $row[1]['status'], $rows));
+        echo '<section class="rp-panel rp-approval-panel"><h2>' . self::e(__('Aprovação dos recursos', 'reservaplus')) . '</h2>';
+        echo '<div class="rp-approval-summary">';
+        foreach (['Total com aprovação' => count($rows), 'Aprovados' => $counts['approved'] ?? 0, 'Pendentes' => $counts['pending'] ?? 0, 'Outras situações' => count($rows) - ($counts['approved'] ?? 0) - ($counts['pending'] ?? 0)] as $label => $count) {
+            echo '<div><span>' . self::e(__($label, 'reservaplus')) . '</span><strong>' . $count . '</strong></div>';
+        }
+        echo '</div><p class="rp-muted">' . self::e(__('Cada recurso listado precisa de uma decisão de uma das pessoas ou grupos indicados. A reserva é confirmada quando todos os recursos exigidos forem aprovados e houver disponibilidade.', 'reservaplus')) . '</p><div class="rp-table-wrap"><table class="rp-table"><thead><tr>';
         foreach (['Recurso', 'Situação', 'Quem pode aprovar', 'Decisão registrada'] as $label) { echo '<th>' . self::e(__($label, 'reservaplus')) . '</th>'; }
         echo '</tr></thead><tbody>';
         $labels = ['pending'=>'Aguardando decisão', 'approved'=>'Aprovado', 'rejected'=>'Rejeitado', 'closed'=>'Encerrada sem decisão', 'unavailable'=>'Aprovação indisponível'];

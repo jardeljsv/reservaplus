@@ -163,3 +163,17 @@ rp_test('workflow links honor GLPI subdirectory and errors do not reveal runtime
     rp_same('Escolha outro período.', BookingView::publicError(new DomainException('Escolha outro período.')));
     rp_assert(!str_contains(BookingView::publicError(new RuntimeException('SQL failure /private/config.php')), '/private'));
 });
+
+rp_test('booking tracking separates initial signature, approval and use', function (): void {
+    rp_same(0, BookingView::trackingPhase('submitted', true));
+    rp_same(0, BookingView::trackingPhase('approved', true));
+    rp_same(1, BookingView::trackingPhase('submitted', false));
+    foreach (['approved', 'ready', 'issued'] as $status) {
+        rp_same(2, BookingView::trackingPhase($status, false));
+    }
+    rp_same(3, BookingView::trackingPhase('returning', false));
+    rp_same(4, BookingView::trackingPhase('completed', false));
+    foreach (['rejected', 'cancelled', 'unknown'] as $status) {
+        rp_same(null, BookingView::trackingPhase($status, false));
+    }
+});
